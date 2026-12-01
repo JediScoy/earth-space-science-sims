@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greenhouse Effect Simulation</title>
+<meta name="description" content="Change the amount of greenhouse gases and watch heat in and heat out hour by hour.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap hero">
+  <p class="eyebrow">Interactive · Earth science · Unit 4</p>
+  <h1>Greenhouse Effect <span>Simulation</span></h1>
+  <p class="lede">Sunlight heats Earth's surface. The surface sends heat back toward space, but greenhouse gases slow it down. Change the gas level and watch heat in and heat out hour by hour. When they are not equal, Earth warms or cools.</p>
+</header>
+
+<main class="wrap">
+  <section class="card controls" aria-label="Controls">
+    <div class="ctl grow">
+      <label for="gas">Greenhouse gases: <b id="gasVal">50%</b> <span class="hint" id="gasHint"></span></label>
+      <input id="gas" type="range" min="0" max="100" step="5" value="50" aria-describedby="gasHint">
+      <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+    </div>
+    <div class="ctl">
+      <span class="lbl" id="speedLbl">Simulation speed</span>
+      <div class="seg" role="radiogroup" aria-labelledby="speedLbl">
+        <button type="button" role="radio" data-speed="slow" aria-checked="false">Slow</button>
+        <button type="button" role="radio" data-speed="normal" aria-checked="true" class="on">Normal</button>
+        <button type="button" role="radio" data-speed="fast" aria-checked="false">Fast</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="lbl">Run</span>
+      <div class="seg">
+        <button type="button" id="pause">Pause</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-live="polite">
+    <div class="stat"><span>Time</span><b id="clock">Day 1, 00:00</b></div>
+    <div class="stat"><span>Surface temperature</span><b id="temp">15 °C</b></div>
+    <div class="stat"><span>Heat in (now)</span><b id="nowIn">0 W/m²</b></div>
+    <div class="stat"><span>Heat out (now)</span><b id="nowOut">0 W/m²</b></div>
+    <div class="stat"><span>Last 24 h balance</span><b id="balance">0</b></div>
+  </section>
+
+  <section class="lab">
+    <div class="card">
+      <div class="card-title">Heat in and heat out, last 24 hours</div>
+      <div class="chart-box"><canvas id="chart" aria-label="Bar chart of heat in and heat out for each hour"></canvas></div>
+      <div class="btnrow"><button type="button" class="btn" id="dlChart">Download chart (PNG)</button></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Data table</div>
+      <div class="table-wrap">
+        <table id="table">
+          <thead><tr><th>Day</th><th>Hour</th><th>Heat in (W/m²)</th><th>Heat out (W/m²)</th><th>Net (W/m²)</th><th>Temp (°C)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="copyCsv">Copy CSV</button>
+        <button type="button" class="btn" id="dlTable">Download table (PNG)</button>
+        <span id="msg" class="msg" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card notes">
+    <h2>How to read it</h2>
+    <ul>
+      <li><b>Heat in</b> is sunlight absorbed by Earth. It is zero at night.</li>
+      <li><b>Heat out</b> is heat escaping to space. It depends on surface temperature and on how much the greenhouse gases hold back.</li>
+      <li><b>Net</b> = in − out. Positive means warming. Negative means cooling. Near zero over a full day means the temperature is steady.</li>
+      <li>Move the slider and wait a few days. Temperature changes slowly, so heat out catches up with heat in over time.</li>
+    </ul>
+    <p class="small">Simplified model: one layer of atmosphere, global-average sunlight, one shallow surface layer. The time scale is sped up. 50% is set to match Earth today (about 15 °C). Real climate also has clouds, ice, oceans and feedbacks.</p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
