@@ -12,6 +12,7 @@ var WINDOW = 24;
 var SPEEDS = {slow: 900, normal: 350, fast: 70}; // ms per simulated hour
 
 var state, timer = null, running = true, speed = 'normal';
+var cycleHours = 0, autoStopped = false;
 
 function tau(g){ return TAU_MAX * g / 100; }
 function sunIn(hour){ return PEAK_SUN * Math.max(0, Math.sin(Math.PI * (hour - 6) / 12)); }
@@ -22,6 +23,9 @@ function eqTemp(g){ return Math.pow(TE4 * (1 + 0.75 * tau(g)), 0.25); }
 function init(){
   var g = +document.getElementById('gas').value;
   state = {t: 0, T: eqTemp(g), rows: []};
+  cycleHours = 0;
+  if (autoStopped) { autoStopped = false; running = true; }
+  syncRunUi();
 }
 
 function step(){
@@ -34,7 +38,11 @@ function step(){
   state.rows.push({day: Math.floor(state.t / 24) + 1, hour: hour, hin: hin, hout: hout, net: hin - hout, T: (state.T - 273.15) * 9 / 5 + 32});
   if (state.rows.length > WINDOW) state.rows.shift();
   state.t++;
+  cycleHours++;
   render();
+  if (document.getElementById('autostop').checked && cycleHours >= 24){
+    running = false; autoStopped = true; schedule(); syncRunUi();
+  }
 }
 
 function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -206,6 +214,12 @@ function chartPng(){
 }
 
 // ---- Wiring ----
+function syncRunUi(){
+  var b = document.getElementById('pause'), m = document.getElementById('cycleMsg');
+  if (autoStopped){ b.textContent = 'Run another 24 h'; m.textContent = 'Stopped after 24 hours. Change the gas level or press Run another 24 h. Untick the box to run continuously.'; }
+  else { b.textContent = running ? 'Pause' : 'Resume'; m.textContent = ''; }
+}
+function startCycle(){ cycleHours = 0; autoStopped = false; running = true; syncRunUi(); schedule(); }
 function schedule(){ clearInterval(timer); if (running) timer = setInterval(step, SPEEDS[speed]); }
 function updateGas(){
   var g = +document.getElementById('gas').value;
@@ -213,7 +227,7 @@ function updateGas(){
   var hint = g === 50 ? '(about Earth today, ~59 °F)' : g === 0 ? '(no greenhouse gases, ~0 °F)' : '(steady-state ' + f0(toF(eqTemp(g))) + ' °F)';
   document.getElementById('gasHint').textContent = hint;
 }
-document.getElementById('gas').addEventListener('input', function(){ updateGas(); });
+document.getElementById('gas').addEventListener('input', function(){ updateGas(); if (autoStopped) startCycle(); });
 Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function(b){
   b.addEventListener('click', function(){
     speed = b.dataset.speed;
@@ -221,7 +235,14 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function
     schedule();
   });
 });
-document.getElementById('pause').addEventListener('click', function(){ running = !running; this.textContent = running ? 'Pause' : 'Resume'; schedule(); });
+document.getElementById('pause').addEventListener('click', function(){
+  if (autoStopped){ startCycle(); return; }
+  running = !running; syncRunUi(); schedule();
+});
+document.getElementById('autostop').addEventListener('change', function(){
+  if (this.checked){ cycleHours = 0; if (!running && !autoStopped) { /* stays paused until Resume */ } }
+  else if (autoStopped){ autoStopped = false; syncRunUi(); }
+});
 document.getElementById('reset').addEventListener('click', function(){ init(); render(); });
 document.getElementById('dlChart').addEventListener('click', chartPng);
 document.getElementById('dlTemp').addEventListener('click', tempPng);

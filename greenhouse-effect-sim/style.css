@@ -48,3 +48,7 @@ th:first-child,td:first-child{text-align:left}
 .notes ul{margin:0 0 10px;padding-left:20px}
 .small{color:var(--muted);font-size:.9rem;margin:0}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+.check{display:flex;align-items:center;gap:8px;font-weight:600;min-height:32px}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.cycle-msg{min-height:1.4em;margin:-4px 0 10px;color:#7be0a6;font-size:.95rem}
