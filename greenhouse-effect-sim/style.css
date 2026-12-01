@@ -53,3 +53,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .check input{width:20px;height:20px;accent-color:var(--accent)}
 .cycle-msg{min-height:1.4em;margin:-4px 0 10px;color:#7be0a6;font-size:.95rem}
 .seg{align-self:flex-start}
+
+.def{flex:1 1 100%;margin:0;padding-top:10px;border-top:1px solid var(--line);color:#c3cbe3;font-size:.95rem}
+.ticks span{text-align:center;line-height:1.2}
