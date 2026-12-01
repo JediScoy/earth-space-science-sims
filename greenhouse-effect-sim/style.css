@@ -52,3 +52,4 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .check{display:flex;align-items:center;gap:8px;font-weight:600;min-height:32px}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
 .cycle-msg{min-height:1.4em;margin:-4px 0 10px;color:#7be0a6;font-size:.95rem}
+.seg{align-self:flex-start}

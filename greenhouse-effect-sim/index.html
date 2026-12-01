@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Greenhouse Effect Simulation</title>
 <meta name="description" content="Change the amount of greenhouse gases and watch heat in and heat out hour by hour.">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="wrap hero">
@@ -30,6 +30,14 @@
       </div>
     </div>
     <div class="ctl">
+      <span class="lbl" id="viewLbl">Chart view</span>
+      <div class="seg" role="radiogroup" aria-labelledby="viewLbl">
+        <button type="button" role="radio" data-view="24" aria-checked="true" class="on">24 hours</button>
+        <button type="button" role="radio" data-view="72" aria-checked="false">3 days</button>
+        <button type="button" role="radio" data-view="0" aria-checked="false">All</button>
+      </div>
+    </div>
+    <div class="ctl">
       <span class="lbl">Run</span>
       <div class="seg">
         <button type="button" id="pause">Pause</button>
@@ -50,10 +58,10 @@
 
   <section class="lab">
     <div class="card">
-      <div class="card-title">Heat in and heat out, last 24 hours</div>
+      <div class="card-title" id="chartTitle">Heat in and heat out, last 24 hours</div>
       <div class="chart-box"><canvas id="chart" aria-label="Bar chart of heat in and heat out for each hour"></canvas></div>
       <div class="btnrow"><button type="button" class="btn" id="dlChart">Download chart (PNG)</button></div>
-      <div class="card-title temp-title">Surface temperature, last 24 hours</div>
+      <div class="card-title temp-title" id="tempTitle">Surface temperature, last 24 hours</div>
       <div class="chart-box short"><canvas id="tempChart" aria-label="Line chart of surface temperature in degrees Fahrenheit for each hour"></canvas></div>
       <div class="btnrow"><button type="button" class="btn" id="dlTemp">Download temperature chart (PNG)</button></div>
     </div>
@@ -80,12 +88,13 @@
       <li><b>Heat out</b> is heat escaping to space. It depends on surface temperature and on how much the greenhouse gases hold back.</li>
       <li><b>Net</b> = in − out. Positive means warming. Negative means cooling. Near zero over a full day means the temperature is steady.</li>
       <li><b>Temp</b> is the actual surface temperature in °F, not a change in temperature.</li>
+      <li><b>Chart view</b> zooms the charts, table, CSV and PNG downloads out to 3 days or the whole run (up to 30 simulated days). Pick <b>All</b> before downloading to save the full view.</li>
       <li>With <b>Auto-stop after 24 hours</b> on, the sim runs one day and stops. Change the gas level to run another day, or untick the box to run continuously.</li>
       <li>Move the slider and wait a few days. Temperature changes slowly, so heat out catches up with heat in over time.</li>
     </ul>
     <p class="small">Simplified model: one layer of atmosphere, global-average sunlight, one shallow surface layer. The time scale is sped up. 50% is set to match Earth today (about 59 °F). Real climate also has clouds, ice, oceans and feedbacks.</p>
   </section>
 </main>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
