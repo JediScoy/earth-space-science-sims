@@ -16,6 +16,7 @@ var state, timer = null, running = true, speed = 'normal';
 function tau(g){ return TAU_MAX * g / 100; }
 function sunIn(hour){ return PEAK_SUN * Math.max(0, Math.sin(Math.PI * (hour - 6) / 12)); }
 function heatOut(T, g){ return SIGMA * Math.pow(T, 4) / (1 + 0.75 * tau(g)); }
+function toF(k){ return (k - 273.15) * 9 / 5 + 32; }
 function eqTemp(g){ return Math.pow(TE4 * (1 + 0.75 * tau(g)), 0.25); }
 
 function init(){
@@ -30,7 +31,7 @@ function step(){
   var hin = sunIn(mid);
   var hout = heatOut(state.T, g);
   state.T += (hin - hout) * DT / HEAT_CAP;
-  state.rows.push({day: Math.floor(state.t / 24) + 1, hour: hour, hin: hin, hout: hout, net: hin - hout, T: state.T - 273.15});
+  state.rows.push({day: Math.floor(state.t / 24) + 1, hour: hour, hin: hin, hout: hout, net: hin - hout, T: (state.T - 273.15) * 9 / 5 + 32});
   if (state.rows.length > WINDOW) state.rows.shift();
   state.t++;
   render();
@@ -46,7 +47,7 @@ function render(){
   var d = Math.floor(state.t / 24) + 1, h = state.t % 24;
   document.getElementById('clock').textContent = 'Day ' + d + ', ' + hourLabel(h);
   if (last){
-    document.getElementById('temp').textContent = f1(last.T) + ' °C';
+    document.getElementById('temp').textContent = f1(last.T) + ' °F';
     document.getElementById('nowIn').textContent = f0(last.hin) + ' W/m²';
     document.getElementById('nowOut').textContent = f0(last.hout) + ' W/m²';
     var net = 0; rows.forEach(function(r){ net += r.net; });
@@ -54,6 +55,7 @@ function render(){
     document.getElementById('balance').textContent = (net >= 0 ? '+' : '') + f1(net) + ' W/m² avg ' + (net > 0.5 ? '(warming)' : net < -0.5 ? '(cooling)' : '(steady)');
   }
   drawChart(document.getElementById('chart'), false);
+  drawTempChart(document.getElementById('tempChart'), false);
   var tb = document.querySelector('#table tbody');
   tb.innerHTML = '';
   rows.forEach(function(r){
@@ -105,6 +107,55 @@ function drawChart(canvas, forExport){
   c.fillStyle = cOut; c.fillRect(lx + 90, ly, 12, 12); c.fillStyle = fg; c.fillText('Heat out', lx + 108, ly + 11);
 }
 
+
+// ---- Temperature line chart ----
+function drawTempChart(canvas, forExport){
+  var dpr = forExport ? 2 : (window.devicePixelRatio || 1);
+  var W, H;
+  if (forExport){ W = 900; H = 400; } else { W = canvas.clientWidth; H = canvas.clientHeight; }
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  var c = canvas.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var bg = forExport ? '#ffffff' : '#131a2e', fg = forExport ? '#111' : '#e8ecf8', grid = forExport ? '#ddd' : '#25304f';
+  var line = forExport ? '#c0392b' : '#ff7a85';
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  var g = document.getElementById('gas').value;
+  var top = forExport ? 56 : 14, left = 52, right = 12, bottom = 44;
+  var pw = W - left - right, ph = H - top - bottom;
+  if (forExport){ c.fillStyle = fg; c.textAlign = 'left'; c.font = 'bold 18px system-ui,sans-serif'; c.fillText('Surface temperature (greenhouse gases ' + g + '%)', 14, 28); c.font = '13px system-ui,sans-serif'; c.fillText('Last ' + WINDOW + ' simulated hours. °F', 14, 46); }
+  var rows = state.rows;
+  var lo = Infinity, hi = -Infinity;
+  rows.forEach(function(r){ lo = Math.min(lo, r.T); hi = Math.max(hi, r.T); });
+  if (!rows.length){ lo = 50; hi = 60; }
+  if (hi - lo < 10){ var m = (hi + lo) / 2; lo = m - 5; hi = m + 5; }
+  lo = Math.floor(lo / 5) * 5 - 5; hi = Math.ceil(hi / 5) * 5 + 5;
+  var i;
+  c.font = '12px system-ui,sans-serif'; c.textAlign = 'right';
+  for (i = 0; i <= 4; i++){
+    var v = lo + (hi - lo) * i / 4, y = top + ph - ph * i / 4;
+    c.strokeStyle = grid; c.beginPath(); c.moveTo(left, y); c.lineTo(W - right, y); c.stroke();
+    c.fillStyle = fg; c.fillText(Math.round(v), left - 6, y + 4);
+  }
+  c.save(); c.translate(14, top + ph / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('Temperature (°F)', 0, 0); c.restore();
+  var slot = pw / WINDOW;
+  c.strokeStyle = line; c.lineWidth = 2.5; c.beginPath();
+  rows.forEach(function(r, k){
+    var x = left + k * slot + slot / 2, y = top + ph - (r.T - lo) / (hi - lo) * ph;
+    if (k) c.lineTo(x, y); else c.moveTo(x, y);
+  });
+  c.stroke();
+  c.fillStyle = line;
+  rows.forEach(function(r, k){
+    var x = left + k * slot + slot / 2, y = top + ph - (r.T - lo) / (hi - lo) * ph;
+    c.beginPath(); c.arc(x, y, 3, 0, 6.2832); c.fill();
+    if (slot > 24 || k % 2 === 0){ c.fillStyle = fg; c.textAlign = 'center'; c.font = '11px system-ui,sans-serif'; c.fillText(pad(r.hour), x, top + ph + 16); c.fillStyle = line; }
+  });
+  c.fillStyle = fg; c.textAlign = 'center'; c.font = '12px system-ui,sans-serif'; c.fillText('Hour of day', left + pw / 2, H - 6);
+}
+function tempPng(){
+  var cv = document.createElement('canvas'); drawTempChart(cv, true); saveCanvas(cv, 'greenhouse-temperature-chart.png');
+}
+
 // ---- Exports ----
 function msg(t){ var m = document.getElementById('msg'); m.textContent = t; clearTimeout(msg.t); msg.t = setTimeout(function(){ m.textContent = ''; }, 3000); }
 function saveCanvas(canvas, name){
@@ -114,7 +165,7 @@ function saveCanvas(canvas, name){
   }, 'image/png');
 }
 function csvText(){
-  var lines = ['Day,Hour,Heat in (W/m2),Heat out (W/m2),Net (W/m2),Temp (C),Greenhouse gases (%)'];
+  var lines = ['Day,Hour,Heat in (W/m2),Heat out (W/m2),Net (W/m2),Temp (F),Greenhouse gases (%)'];
   var g = document.getElementById('gas').value;
   state.rows.forEach(function(r){ lines.push([r.day, hourLabel(r.hour), f1(r.hin), f1(r.hout), f1(r.net), f1(r.T), g].join(',')); });
   return lines.join('\n');
@@ -132,7 +183,7 @@ function copyCsv(){
   } else fallback();
 }
 function tablePng(){
-  var rows = state.rows, cols = ['Day', 'Hour', 'Heat in', 'Heat out', 'Net', 'Temp (°C)'], cw = [60, 80, 100, 100, 90, 100];
+  var rows = state.rows, cols = ['Day', 'Hour', 'Heat in', 'Heat out', 'Net', 'Temp (°F)'], cw = [60, 80, 100, 100, 90, 100];
   var rh = 28, W = cw.reduce(function(a, b){ return a + b; }, 0) + 28, H = 70 + rh * (rows.length + 1) + 14, dpr = 2;
   var cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr;
   var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -159,7 +210,7 @@ function schedule(){ clearInterval(timer); if (running) timer = setInterval(step
 function updateGas(){
   var g = +document.getElementById('gas').value;
   document.getElementById('gasVal').textContent = g + '%';
-  var hint = g === 50 ? '(about Earth today, ~15 °C)' : g === 0 ? '(no greenhouse gases, ~-18 °C)' : '(steady-state ' + f0(eqTemp(g) - 273.15) + ' °C)';
+  var hint = g === 50 ? '(about Earth today, ~59 °F)' : g === 0 ? '(no greenhouse gases, ~0 °F)' : '(steady-state ' + f0(toF(eqTemp(g))) + ' °F)';
   document.getElementById('gasHint').textContent = hint;
 }
 document.getElementById('gas').addEventListener('input', function(){ updateGas(); });
@@ -173,9 +224,10 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-speed]'), function
 document.getElementById('pause').addEventListener('click', function(){ running = !running; this.textContent = running ? 'Pause' : 'Resume'; schedule(); });
 document.getElementById('reset').addEventListener('click', function(){ init(); render(); });
 document.getElementById('dlChart').addEventListener('click', chartPng);
+document.getElementById('dlTemp').addEventListener('click', tempPng);
 document.getElementById('dlTable').addEventListener('click', tablePng);
 document.getElementById('copyCsv').addEventListener('click', copyCsv);
-window.addEventListener('resize', function(){ drawChart(document.getElementById('chart'), false); });
+window.addEventListener('resize', function(){ drawChart(document.getElementById('chart'), false); drawTempChart(document.getElementById('tempChart'), false); });
 
 updateGas(); init(); render(); schedule();
 })();
