@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ocean Currents Simulation</title>
 <meta name="description" content="Add meltwater at the Arctic end of the Atlantic and watch the salinity fall and the ocean conveyor belt slow or stop.">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="wrap hero">
@@ -50,6 +50,7 @@
         <button type="button" id="pause">Pause</button>
         <button type="button" id="reset">Reset</button>
       </div>
+      <label class="check"><input type="checkbox" id="autostop" checked> Auto-stop when the current stops</label>
     </div>
     <p class="def"><b>What is LM?</b> One Lake Michigan of freshwater, about 4,900 cubic kilometers. Steady meltwater is a slow trickle that keeps running. A flood is a one-time dump. Change a control, then wait for the numbers to settle before you write them down.</p>
   </section>
@@ -116,6 +117,6 @@
     <p class="small">Simplified model: one Arctic box, one deep box, fixed temperatures. Salinity and amounts are scaled so the pattern is clear. Real oceans have wind, many currents, and much more water to dilute. The pattern is real. The exact values are not.</p>
   </section>
 </main>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

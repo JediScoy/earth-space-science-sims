@@ -17,7 +17,7 @@ var MAX_ROWS = 300;
 var view = 50;              // rows shown: 50 or 0 = all
 var SPEEDS = {slow: 900, normal: 350, fast: 70};
 
-var state, timer = null, running = true, speed = 'normal', pendingFlood = 0, burstUntil = 0;
+var state, timer = null, running = true, speed = 'normal', pendingFlood = 0, burstUntil = 0, armed = true, autoPaused = false;
 
 function density(x){ return THERMAL + SALT_W * x; }
 function psu(x){ return PSU_BASE + PSU_SPAN * x; }
@@ -43,6 +43,12 @@ function step(){
   state.x = clamp(state.x + dx, X_MIN, X_MAX);
   state.i++;
   record(flood);
+  var stopped = strength(state.x) * 100 < 1;
+  if (!stopped) armed = true;
+  else if (running && armed && document.getElementById('autostop').checked){
+    running = false; autoPaused = true; armed = false;
+    document.getElementById('pause').textContent = 'Resume'; schedule();
+  }
   render();
 }
 
@@ -73,7 +79,7 @@ function render(full){
   document.getElementById('heat').textContent = f0(last.heat) + '%';
   document.getElementById('winter').textContent = winter(last.heat);
   var st = document.getElementById('status'), msg = '', warn = false;
-  if (last.q < 1) { msg = 'The current has stopped. Arctic water is no longer dense enough to sink.'; warn = true; }
+  if (last.q < 1) { msg = autoPaused ? 'The current has stopped, so the simulation paused. Record your data. Press Resume to watch it recover.' : 'The current has stopped. Arctic water is no longer dense enough to sink.'; warn = true; }
   else if (settled() && running) msg = 'The numbers have settled. Record them now.';
   st.textContent = msg; st.className = 'status' + (warn ? ' warn' : '');
   drawChart(document.getElementById('chart'), false);
@@ -340,11 +346,17 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function(
   });
 });
 document.getElementById('pause').addEventListener('click', function(){
-  running = !running; this.textContent = running ? 'Pause' : 'Resume'; schedule();
+  running = !running; this.textContent = running ? 'Pause' : 'Resume';
+  if (running && autoPaused){ autoPaused = false; armed = false; }
+  schedule(); render();
 });
 document.getElementById('reset').addEventListener('click', function(){
   document.getElementById('melt').value = 0; document.getElementById('floodSize').value = 3; updateLabels();
-  pendingFlood = 0; init(); render(true);
+  pendingFlood = 0; autoPaused = false; armed = true; running = true; document.getElementById('pause').textContent = 'Pause'; schedule(); init(); render(true);
+});
+document.getElementById('autostop').addEventListener('change', function(){
+  if (!this.checked && autoPaused){ autoPaused = false; armed = false; running = true; document.getElementById('pause').textContent = 'Pause'; schedule(); render(); }
+  else if (this.checked) armed = true;
 });
 document.getElementById('dlChart').addEventListener('click', chartPng);
 document.getElementById('dlDens').addEventListener('click', densPng);
