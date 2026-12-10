@@ -4,28 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ocean Currents Simulation</title>
-<meta name="description" content="Add freshwater or salt at the Arctic end of the Atlantic and watch the ocean conveyor belt speed up, slow down, or stop.">
-<link rel="stylesheet" href="style.css?v=1">
+<meta name="description" content="Add meltwater at the Arctic end of the Atlantic and watch the salinity fall and the ocean conveyor belt slow or stop.">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="wrap hero">
   <p class="eyebrow">Interactive · Earth science · Unit 4</p>
   <h1>Ocean Currents <span>Simulation</span></h1>
-  <p class="lede">Cold, salty water is dense. It sinks in the Arctic and flows south along the bottom. Warm water flows north at the surface to replace it. Add freshwater to model melting ice and watch what happens to the current.</p>
+  <p class="lede">Cold, salty water is dense. It sinks in the Arctic and flows south along the bottom. Warm water flows north at the surface to replace it. Add meltwater from ice sheets. Watch the salinity drop and see what happens to the current.</p>
 </header>
 
 <main class="wrap">
   <section class="card controls" aria-label="Controls">
     <div class="ctl-pair">
       <div class="ctl">
-        <label for="fresh">Freshwater added (melting ice): <b id="freshVal">0%</b></label>
-        <input id="fresh" type="range" min="0" max="100" step="5" value="0">
-        <div class="ticks"><span>0%<br>none</span><span>25%<br>low</span><span>50%<br>medium</span><span>75%<br>high</span><span>100%<br>flood</span></div>
+        <label for="melt">Steady meltwater: <b id="meltVal">0 LM per 1,000 years</b></label>
+        <input id="melt" type="range" min="0" max="8" step="0.5" value="0">
+        <div class="ticks"><span>0<br>none</span><span>2<br>low</span><span>4<br>medium</span><span>6<br>high</span><span>8<br>very high</span></div>
       </div>
       <div class="ctl">
-        <label for="salt">Extra salt added: <b id="saltVal">0%</b></label>
-        <input id="salt" type="range" min="0" max="100" step="5" value="0">
-        <div class="ticks"><span>0%<br>none</span><span>50%<br>some</span><span>100%<br>a lot</span></div>
+        <label for="floodSize">One-time flood size: <b id="floodVal">3 LM</b></label>
+        <input id="floodSize" type="range" min="1" max="6" step="1" value="3">
+        <div class="ticks"><span>1<br>small</span><span>3<br>medium</span><span>6<br>huge</span></div>
+        <button type="button" class="btn" id="floodBtn">Add flood now</button>
       </div>
     </div>
     <div class="ctl">
@@ -50,14 +51,14 @@
         <button type="button" id="reset">Reset</button>
       </div>
     </div>
-    <p class="def"><b>What do the percents mean?</b> They are how hard you push, not an amount of water. <b>0%</b> means nothing added. <b>50%</b> is a medium amount of meltwater. <b>100%</b> is a flood. Change a slider, then wait for the numbers to settle before you write them down.</p>
+    <p class="def"><b>What is LM?</b> One Lake Michigan of freshwater, about 4,900 cubic kilometers. Steady meltwater is a slow trickle that keeps running. A flood is a one-time dump. Change a control, then wait for the numbers to settle before you write them down.</p>
   </section>
 
   <p id="status" class="status" role="status"></p>
 
   <section class="stats" aria-live="polite">
     <div class="stat"><span>Model time</span><b id="clock">Year 0</b></div>
-    <div class="stat"><span>Arctic water density (sinks above 75)</span><b id="dens">100</b></div>
+    <div class="stat"><span>Arctic salinity (sinks above about 32)</span><b id="dens">35.0 psu</b></div>
     <div class="stat"><span>Current strength (today = 100%)</span><b id="cur">100%</b></div>
     <div class="stat"><span>Heat reaching Europe</span><b id="heat">100%</b></div>
     <div class="stat"><span>European winters</span><b id="winter">Normal</b></div>
@@ -75,18 +76,18 @@
 
   <section class="lab">
     <div class="card">
-      <div class="card-title" id="chartTitle">Current strength and freshwater added</div>
-      <div class="chart-box"><canvas id="chart" aria-label="Line chart of current strength and freshwater added over model time"></canvas></div>
+      <div class="card-title" id="chartTitle">Current strength and meltwater</div>
+      <div class="chart-box"><canvas id="chart" aria-label="Line chart of current strength and steady meltwater over model time, with flood markers"></canvas></div>
       <div class="btnrow"><button type="button" class="btn" id="dlChart">Download chart (PNG)</button></div>
-      <div class="card-title temp-title" id="densTitle">Arctic water density and the sinking line</div>
-      <div class="chart-box short"><canvas id="densChart" aria-label="Line chart of Arctic water density with a line showing how dense it must be to sink"></canvas></div>
-      <div class="btnrow"><button type="button" class="btn" id="dlDens">Download density chart (PNG)</button></div>
+      <div class="card-title temp-title" id="densTitle">Arctic salinity and the sinking line</div>
+      <div class="chart-box short"><canvas id="densChart" aria-label="Line chart of Arctic salinity with a line showing how salty it must be to sink"></canvas></div>
+      <div class="btnrow"><button type="button" class="btn" id="dlDens">Download salinity chart (PNG)</button></div>
     </div>
     <div class="card">
       <div class="card-title">Data table</div>
       <div class="table-wrap">
         <table id="table">
-          <thead><tr><th>Year</th><th>Freshwater (%)</th><th>Salt (%)</th><th>Density</th><th>Current (%)</th><th>Heat to Europe (%)</th></tr></thead>
+          <thead><tr><th>Year</th><th>Melt (LM/1,000 yr)</th><th>Flood (LM)</th><th>Salinity (psu)</th><th>Current (%)</th><th>Heat to Europe (%)</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -101,18 +102,20 @@
   <section class="card notes">
     <h2>How to read it</h2>
     <ul>
-      <li><b>Freshwater added</b> models melting ice at the Arctic end. Freshwater is less dense than salty water.</li>
-      <li><b>Extra salt added</b> makes Arctic water saltier and denser. Use it to compare with freshwater.</li>
-      <li><b>Arctic water density</b> is a score. Today it is 100. The Arctic water sinks only while the score stays above 75, which is the density of the deep water below it.</li>
-      <li><b>Current strength</b> is how fast the conveyor belt moves compared with today. It drops as density drops. At 0% the water no longer sinks.</li>
+      <li><b>Steady meltwater</b> is a slow trickle of freshwater into the Arctic. It keeps running until you set it back to zero.</li>
+      <li><b>One-time flood</b> dumps all of its freshwater at once. Pick a size, then press <b>Add flood now</b>. A marker shows on the charts when it hits.</li>
+      <li><b>LM</b> is one Lake Michigan of freshwater. The amounts are scaled for the model. They are not measurements of any real ice sheet.</li>
+      <li><b>Arctic salinity</b> is how salty the surface water is, in psu. Today it is about 35. Freshwater lowers it. This number is the result of what you add.</li>
+      <li>Salty water is denser. Cold, salty Arctic water sinks only while its salinity stays above about 32 psu. Below that line it is too light to sink.</li>
+      <li><b>Current strength</b> is how fast the conveyor belt moves compared with today. At 0% the water no longer sinks.</li>
       <li><b>Heat reaching Europe</b> follows current strength. A weaker current carries less warm water north.</li>
-      <li>When the current slows, less salty water reaches the Arctic. That makes the water fresher still. This is a feedback loop, so the drop can be sudden.</li>
-      <li>After the current stops, it can take hundreds of model years to restart, even if you remove the freshwater. Press <b>Reset</b> to start over.</li>
+      <li>When the current slows, less salty water reaches the Arctic. That makes the water fresher still. This feedback loop is why the drop can be sudden.</li>
+      <li>After the current stops, it can take hundreds to thousands of model years to restart, even with no more melt. A bigger flood or heavier melt means a longer shutdown. Press <b>Reset</b> to start over.</li>
       <li>Each row in the table is 20 model years. The time scale is sped up and not exact.</li>
     </ul>
-    <p class="small">Simplified model: one Arctic box, one deep box, fixed temperatures. Numbers are scores, not measurements. Real oceans have wind, many currents, and much slower changes. The pattern is real. The exact values are not.</p>
+    <p class="small">Simplified model: one Arctic box, one deep box, fixed temperatures. Salinity and amounts are scaled so the pattern is clear. Real oceans have wind, many currents, and much more water to dilute. The pattern is real. The exact values are not.</p>
   </section>
 </main>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
