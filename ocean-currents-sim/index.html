@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ocean Currents Simulation</title>
+<meta name="description" content="Add freshwater or salt at the Arctic end of the Atlantic and watch the ocean conveyor belt speed up, slow down, or stop.">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="wrap hero">
+  <p class="eyebrow">Interactive · Earth science · Unit 4</p>
+  <h1>Ocean Currents <span>Simulation</span></h1>
+  <p class="lede">Cold, salty water is dense. It sinks in the Arctic and flows south along the bottom. Warm water flows north at the surface to replace it. Add freshwater to model melting ice and watch what happens to the current.</p>
+</header>
+
+<main class="wrap">
+  <section class="card controls" aria-label="Controls">
+    <div class="ctl-pair">
+      <div class="ctl">
+        <label for="fresh">Freshwater added (melting ice): <b id="freshVal">0%</b></label>
+        <input id="fresh" type="range" min="0" max="100" step="5" value="0">
+        <div class="ticks"><span>0%<br>none</span><span>25%<br>low</span><span>50%<br>medium</span><span>75%<br>high</span><span>100%<br>flood</span></div>
+      </div>
+      <div class="ctl">
+        <label for="salt">Extra salt added: <b id="saltVal">0%</b></label>
+        <input id="salt" type="range" min="0" max="100" step="5" value="0">
+        <div class="ticks"><span>0%<br>none</span><span>50%<br>some</span><span>100%<br>a lot</span></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="lbl" id="speedLbl">Simulation speed</span>
+      <div class="seg" role="radiogroup" aria-labelledby="speedLbl">
+        <button type="button" role="radio" data-speed="slow" aria-checked="false">Slow</button>
+        <button type="button" role="radio" data-speed="normal" aria-checked="true" class="on">Normal</button>
+        <button type="button" role="radio" data-speed="fast" aria-checked="false">Fast</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="lbl" id="viewLbl">Chart view</span>
+      <div class="seg" role="radiogroup" aria-labelledby="viewLbl">
+        <button type="button" role="radio" data-view="50" aria-checked="true" class="on">Last 1,000 years</button>
+        <button type="button" role="radio" data-view="0" aria-checked="false">All</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="lbl">Run</span>
+      <div class="seg">
+        <button type="button" id="pause">Pause</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+    </div>
+    <p class="def"><b>What do the percents mean?</b> They are how hard you push, not an amount of water. <b>0%</b> means nothing added. <b>50%</b> is a medium amount of meltwater. <b>100%</b> is a flood. Change a slider, then wait for the numbers to settle before you write them down.</p>
+  </section>
+
+  <p id="status" class="status" role="status"></p>
+
+  <section class="stats" aria-live="polite">
+    <div class="stat"><span>Model time</span><b id="clock">Year 0</b></div>
+    <div class="stat"><span>Arctic water density (sinks above 75)</span><b id="dens">100</b></div>
+    <div class="stat"><span>Current strength (today = 100%)</span><b id="cur">100%</b></div>
+    <div class="stat"><span>Heat reaching Europe</span><b id="heat">100%</b></div>
+    <div class="stat"><span>European winters</span><b id="winter">Normal</b></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">The Atlantic Ocean, side view</div>
+    <div class="diagram"><canvas id="diagram" aria-label="Side view of the Atlantic. Warm water flows north at the surface, sinks in the Arctic, and flows south along the bottom."></canvas></div>
+    <div class="legend">
+      <span><i style="background:var(--warm)"></i>Warm surface water (flows north)</span>
+      <span><i style="background:var(--cold)"></i>Cold deep water (flows south)</span>
+      <span>Thicker band = stronger current</span>
+    </div>
+  </section>
+
+  <section class="lab">
+    <div class="card">
+      <div class="card-title" id="chartTitle">Current strength and freshwater added</div>
+      <div class="chart-box"><canvas id="chart" aria-label="Line chart of current strength and freshwater added over model time"></canvas></div>
+      <div class="btnrow"><button type="button" class="btn" id="dlChart">Download chart (PNG)</button></div>
+      <div class="card-title temp-title" id="densTitle">Arctic water density and the sinking line</div>
+      <div class="chart-box short"><canvas id="densChart" aria-label="Line chart of Arctic water density with a line showing how dense it must be to sink"></canvas></div>
+      <div class="btnrow"><button type="button" class="btn" id="dlDens">Download density chart (PNG)</button></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Data table</div>
+      <div class="table-wrap">
+        <table id="table">
+          <thead><tr><th>Year</th><th>Freshwater (%)</th><th>Salt (%)</th><th>Density</th><th>Current (%)</th><th>Heat to Europe (%)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="copyCsv">Copy CSV</button>
+        <button type="button" class="btn" id="dlTable">Download table (PNG)</button>
+        <span id="msg" class="msg" role="status"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card notes">
+    <h2>How to read it</h2>
+    <ul>
+      <li><b>Freshwater added</b> models melting ice at the Arctic end. Freshwater is less dense than salty water.</li>
+      <li><b>Extra salt added</b> makes Arctic water saltier and denser. Use it to compare with freshwater.</li>
+      <li><b>Arctic water density</b> is a score. Today it is 100. The Arctic water sinks only while the score stays above 75, which is the density of the deep water below it.</li>
+      <li><b>Current strength</b> is how fast the conveyor belt moves compared with today. It drops as density drops. At 0% the water no longer sinks.</li>
+      <li><b>Heat reaching Europe</b> follows current strength. A weaker current carries less warm water north.</li>
+      <li>When the current slows, less salty water reaches the Arctic. That makes the water fresher still. This is a feedback loop, so the drop can be sudden.</li>
+      <li>After the current stops, it can take hundreds of model years to restart, even if you remove the freshwater. Press <b>Reset</b> to start over.</li>
+      <li>Each row in the table is 20 model years. The time scale is sped up and not exact.</li>
+    </ul>
+    <p class="small">Simplified model: one Arctic box, one deep box, fixed temperatures. Numbers are scores, not measurements. Real oceans have wind, many currents, and much slower changes. The pattern is real. The exact values are not.</p>
+  </section>
+</main>
+<script src="app.js?v=1"></script>
+</body>
+</html>
