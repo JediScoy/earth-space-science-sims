@@ -68,3 +68,4 @@ h1 span{background:linear-gradient(90deg,var(--warm),var(--cold));-webkit-backgr
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.85rem;margin-top:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .stats{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.presets{margin-top:10px;width:max-content;max-width:100%}.presets+.small{margin-top:8px}
