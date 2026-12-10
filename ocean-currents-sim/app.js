@@ -6,18 +6,27 @@
 var THERMAL = 0.6;          // density from cold temperature (fixed)
 var SALT_W = 0.4;           // density from saltiness
 var DEEP = 0.75;            // density of deep water below. Arctic water sinks only if denser than this.
-var MIX = 0.01;             // background mixing that pulls Arctic salinity back toward 1, per step
-var IMPORT = 0.10;          // extra salt delivered by the current itself, per step (the feedback)
+var MIX = 0.005;            // background mixing that pulls Arctic salinity back toward 1, per step
+var IMPORT = 0.05;          // extra salt delivered by the current itself, per step (the feedback)
 var PSU_BASE = 30, PSU_SPAN = 5;   // 1 = 35 psu. Sinking stops near 32 psu.
 var LM_K = 0.2;             // salinity score lost per Lake Michigan of freshwater (about 1 psu)
-var MELT_K = 0.004;         // salinity score lost per step for each LM per 1,000 years of steady melt
+var MELT_K = 0.003;         // salinity score lost per 10-year step for each 1x of today's Greenland melt rate
+var TODAY_GT = 250;         // Gt of ice per year: Greenland today (about 2002-2023 average)
+var MELT_MAX = 4;           // slider maximum, in x today's rate
+// Presets: x = multiple of today's rate (Gt/yr / 250). 'measured' = satellite era; 'estimated' = reconstruction.
+var PRESETS = {
+  1800: {x: 0,   gt: 'about 0',  kind: 'estimated', note: 'No direct measurements. Reconstructions suggest the ice sheet was close to balance or slightly gaining.'},
+  1900: {x: 0.3, gt: 'about 75', kind: 'estimated', note: 'Reconstruction average for 1900 to 1983 (75 Gt per year, give or take 29).'},
+  2000: {x: 0.3, gt: 'about 75', kind: 'estimated', note: 'Reconstruction average for 1983 to 2003 (74 Gt per year, give or take 40). The big increase came after 2000.'},
+  today: {x: 1,  gt: 'about 250', kind: 'measured', note: 'Satellite measurements: 242 Gt per year in the 2010s, 266 Gt per year for 2002 to 2023. Single years vary a lot.'}
+};
 var X_MAX = 1.25, X_MIN = -3;   // X_MIN lets heavy melt keep freshening the Arctic (down to about 15 psu)
-var YEARS_PER_STEP = 20;
-var MAX_ROWS = 300;
-var view = 50;              // rows shown: 50 or 0 = all
-var SPEEDS = {slow: 900, normal: 350, fast: 70};
+var YEARS_PER_STEP = 10;
+var MAX_ROWS = 600;
+var view = 100;             // rows shown (100 rows = 1,000 years) or 0 = all
+var SPEEDS = {slow: 900, normal: 350};
 
-var state, timer = null, running = true, speed = 'normal', pendingFlood = 0, burstUntil = 0, armed = true, autoPaused = false;
+var state, timer = null, running = true, speed = 'slow', pendingFlood = 0, burstUntil = 0, armed = true, autoPaused = false;
 
 function density(x){ return THERMAL + SALT_W * x; }
 function psu(x){ return PSU_BASE + PSU_SPAN * x; }
@@ -26,13 +35,16 @@ function strength(x){ return Math.max(0, (density(x) - DEEP) / (1 - DEEP)); }
 function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
 
 function init(){
-  state = {i: 0, x: 1, rows: []};
+  // start already settled at the chosen melt rate, so the run begins from a steady state
+  var m0 = +document.getElementById('melt').value, x0 = 1;
+  for (var k = 0; k < 400; k++) x0 = clamp(x0 + (MIX + IMPORT * strength(x0)) * (1 - x0) - MELT_K * m0, X_MIN, X_MAX);
+  state = {i: 0, x: x0, rows: []};
   record();
 }
 function record(flood){
   var melt = +document.getElementById('melt').value;
   var q = strength(state.x);
-  state.rows.push({i: state.i, year: state.i * YEARS_PER_STEP, melt: melt, meltPct: melt / 8 * 100, flood: flood || 0, psu: psu(state.x), q: q * 100, heat: q * 100});
+  state.rows.push({i: state.i, year: state.i * YEARS_PER_STEP, melt: melt, meltPct: melt / MELT_MAX * 100, flood: flood || 0, psu: psu(state.x), q: q * 100, heat: q * 100});
   if (state.rows.length > MAX_ROWS) state.rows.shift();
 }
 function step(){
@@ -57,7 +69,7 @@ function f0(x){ return Math.round(x).toString(); }
 function f1(x){ return x.toFixed(1); }
 function winter(q){ return q > 85 ? 'Normal' : q > 50 ? 'Cooler' : q > 15 ? 'Much colder' : 'Severe cold'; }
 function visible(){ return view ? state.rows.slice(-view) : state.rows; }
-function span(rows){ return Math.max(view || 50, rows.length); }
+function span(rows){ return Math.max(view || 100, rows.length); }
 function viewName(rows){
   if (!rows.length) return 'no data';
   return view ? 'last ' + rows.length * YEARS_PER_STEP + ' model years' : 'all ' + (rows[rows.length - 1].year - rows[0].year) + ' model years';
@@ -84,7 +96,7 @@ function render(full){
   st.textContent = msg; st.className = 'status' + (warn ? ' warn' : '');
   drawChart(document.getElementById('chart'), false);
   drawDens(document.getElementById('densChart'), false);
-  document.getElementById('chartTitle').textContent = 'Current strength and meltwater, ' + viewName(visible());
+  document.getElementById('chartTitle').textContent = 'Strength of Current and meltwater, ' + viewName(visible());
   document.getElementById('densTitle').textContent = 'Arctic salinity and the sinking line, ' + viewName(visible());
   if (full || !rows.length) renderTable(); else appendTableRow();
 }
@@ -179,8 +191,8 @@ function drawChart(canvas, forExport){
   lineChart(canvas, forExport, {
     title: 'Ocean current strength and meltwater', ylabel: 'Percent', min: 0, max: 100, floods: true,
     series: [
-      {key: 'q', label: 'Current strength', color: '#5ec8ff', exportColor: '#1a86c8'},
-      {key: 'meltPct', label: 'Steady melt (slider %)', color: '#ffb347', exportColor: '#c27400', dash: [6, 4]}
+      {key: 'q', label: 'Strength of Current', color: '#5ec8ff', exportColor: '#1a86c8'},
+      {key: 'meltPct', label: 'Meltwater (slider, % of max)', color: '#ffb347', exportColor: '#c27400', dash: [6, 4]}
     ]
   });
 }
@@ -196,7 +208,7 @@ function drawDens(canvas, forExport){
 var dg = {parts: [], drops: [], last: 0};
 function lerp(a, b, t){ return a + (b - a) * t; }
 function mix(c1, c2, t){ return 'rgb(' + Math.round(lerp(c1[0], c2[0], t)) + ',' + Math.round(lerp(c1[1], c2[1], t)) + ',' + Math.round(lerp(c1[2], c2[2], t)) + ')'; }
-var WARM = [255, 179, 71], COLD = [94, 200, 255];
+var WARM = [255, 59, 48], COLD = [94, 200, 255];
 function seedParts(){
   dg.parts = [];
   for (var i = 0; i < 44; i++) dg.parts.push({t: i / 44});
@@ -247,7 +259,7 @@ function drawDiagram(ts){
   c.globalAlpha = 1;
   // particles
   dg.parts.forEach(function(p){
-    p.t = (p.t + dt * 0.06 * q) % 1;
+    p.t = (p.t + dt * 0.02 * q) % 1;
     var pt = pathPt(g, p.t);
     c.fillStyle = pt.col; c.beginPath(); c.arc(pt.x, pt.y + Math.sin(p.t * 40) * 2, 3.2, 0, 6.2832); c.fill();
   });
@@ -262,7 +274,7 @@ function drawDiagram(ts){
   c.fillText(q < 0.01 ? 'Sinking has stopped' : 'Cold, salty water sinks', g.R - 22, (g.T + g.B) / 2);
   c.textAlign = 'left'; c.fillText('Deep water rises and warms', g.L + 22, (g.T + g.B) / 2);
   // meltwater drops and salt crystals near the Arctic
-  var nd = bursting ? dg.drops.length : Math.round(melt / 8 * dg.drops.length);
+  var nd = bursting ? dg.drops.length : Math.round(melt / MELT_MAX * dg.drops.length);
   dg.drops.forEach(function(d, idx){
     d.y += dt * (bursting ? 1.2 : 0.5); if (d.y > 1){ d.y = 0; d.x = Math.random(); }
     var x = g.R - 70 + (d.x - 0.5) * 120, y = 62 + d.y * (g.T - 62 - 24);
@@ -281,7 +293,7 @@ function saveCanvas(canvas, name){
   }, 'image/png');
 }
 function csvText(){
-  var lines = ['Year,Steady melt (LM per 1000 yr),Flood (LM),Arctic salinity (psu),Current strength (%),Heat to Europe (%)'];
+  var lines = ['Year,Meltwater (x today rate),Flood (LM),Arctic salinity (psu),Strength of Current (%),Heat to Europe (%)'];
   visible().forEach(function(r){ lines.push([r.year, r.melt, r.flood, f1(r.psu), f1(r.q), f1(r.heat)].join(',')); });
   return lines.join('\n');
 }
@@ -298,7 +310,7 @@ function copyCsv(){
   } else fallback();
 }
 function tablePng(){
-  var rows = visible(), cols = ['Year', 'Melt rate', 'Flood (LM)', 'Salinity', 'Current (%)', 'Heat (%)'], cw = [70, 100, 110, 100, 110, 100];
+  var rows = visible(), cols = ['Year', 'Melt (x today)', 'Flood (LM)', 'Salinity', 'Current (%)', 'Heat (%)'], cw = [70, 100, 110, 100, 110, 100];
   var rh = 28, W = cw.reduce(function(a, b){ return a + b; }, 0) + 28, H = 70 + rh * (rows.length + 1) + 14, dpr = rows.length > 150 ? 1 : 2;
   var cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr;
   var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -322,9 +334,16 @@ function densPng(){ var cv = document.createElement('canvas'); drawDens(cv, true
 // ---- Wiring ----
 function schedule(){ clearInterval(timer); if (running) timer = setInterval(step, SPEEDS[speed]); }
 function updateLabels(){
-  document.getElementById('meltVal').textContent = document.getElementById('melt').value + ' LM per 1,000 years';
+  var mv = +document.getElementById('melt').value;
+  document.getElementById('meltVal').textContent = mv.toFixed(1) + '\u00d7 today\u2019s rate (about ' + Math.round(mv * TODAY_GT) + ' Gt per year)';
+  var hit = null;
+  Object.keys(PRESETS).forEach(function(k){ var b = document.querySelector('[data-preset="' + k + '"]'), on = Math.abs(PRESETS[k].x - mv) < 0.001 && !hit; if (on) hit = k; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+  document.getElementById('presetNote').textContent = hit ? (hit === 'today' ? 'Today' : hit) + ': ' + PRESETS[hit].gt + ' Gt per year, ' + PRESETS[hit].kind + '. ' + PRESETS[hit].note : (mv > 1 ? 'Above today\u2019s rate: a what-if for the future. Not a forecast.' : 'Custom rate.');
   document.getElementById('floodVal').textContent = document.getElementById('floodSize').value + ' LM';
 }
+Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function(b){
+  b.addEventListener('click', function(){ document.getElementById('melt').value = PRESETS[b.dataset.preset].x; updateLabels(); });
+});
 ['melt', 'floodSize'].forEach(function(id){ document.getElementById(id).addEventListener('input', updateLabels); });
 document.getElementById('floodBtn').addEventListener('click', function(){
   pendingFlood += +document.getElementById('floodSize').value;
@@ -351,7 +370,7 @@ document.getElementById('pause').addEventListener('click', function(){
   schedule(); render();
 });
 document.getElementById('reset').addEventListener('click', function(){
-  document.getElementById('melt').value = 0; document.getElementById('floodSize').value = 3; updateLabels();
+  document.getElementById('melt').value = PRESETS.today.x; document.getElementById('floodSize').value = 3; updateLabels();
   pendingFlood = 0; autoPaused = false; armed = true; running = true; document.getElementById('pause').textContent = 'Pause'; schedule(); init(); render(true);
 });
 document.getElementById('autostop').addEventListener('change', function(){

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ocean Currents Simulation</title>
 <meta name="description" content="Add meltwater at the Arctic end of the Atlantic and watch the salinity fall and the ocean conveyor belt slow or stop.">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="wrap hero">
@@ -18,9 +18,16 @@
   <section class="card controls" aria-label="Controls">
     <div class="ctl-pair">
       <div class="ctl">
-        <label for="melt">Steady meltwater: <b id="meltVal">0 LM per 1,000 years</b></label>
-        <input id="melt" type="range" min="0" max="8" step="0.5" value="0">
-        <div class="ticks"><span>0<br>none</span><span>2<br>low</span><span>4<br>medium</span><span>6<br>high</span><span>8<br>very high</span></div>
+        <label for="melt">Steady meltwater: <b id="meltVal"></b></label>
+        <input id="melt" type="range" min="0" max="4" step="0.1" value="1" aria-describedby="presetNote">
+        <div class="ticks"><span>0<br>none</span><span>1<br>today</span><span>2<br>2&times;</span><span>3<br>3&times;</span><span>4<br>4&times;</span></div>
+        <div class="seg presets" role="radiogroup" aria-label="Meltwater rate presets">
+          <button type="button" role="radio" data-preset="1800" aria-checked="false">1800</button>
+          <button type="button" role="radio" data-preset="1900" aria-checked="false">1900</button>
+          <button type="button" role="radio" data-preset="2000" aria-checked="false">2000</button>
+          <button type="button" role="radio" data-preset="today" aria-checked="true" class="on">Today</button>
+        </div>
+        <p id="presetNote" class="small"></p>
       </div>
       <div class="ctl">
         <label for="floodSize">One-time flood size: <b id="floodVal">3 LM</b></label>
@@ -32,15 +39,14 @@
     <div class="ctl">
       <span class="lbl" id="speedLbl">Simulation speed</span>
       <div class="seg" role="radiogroup" aria-labelledby="speedLbl">
-        <button type="button" role="radio" data-speed="slow" aria-checked="false">Slow</button>
-        <button type="button" role="radio" data-speed="normal" aria-checked="true" class="on">Normal</button>
-        <button type="button" role="radio" data-speed="fast" aria-checked="false">Fast</button>
+        <button type="button" role="radio" data-speed="slow" aria-checked="true" class="on">Slow (10 years per step)</button>
+        <button type="button" role="radio" data-speed="normal" aria-checked="false">Normal</button>
       </div>
     </div>
     <div class="ctl">
       <span class="lbl" id="viewLbl">Chart view</span>
       <div class="seg" role="radiogroup" aria-labelledby="viewLbl">
-        <button type="button" role="radio" data-view="50" aria-checked="true" class="on">Last 1,000 years</button>
+        <button type="button" role="radio" data-view="100" aria-checked="true" class="on">Last 1,000 years</button>
         <button type="button" role="radio" data-view="0" aria-checked="false">All</button>
       </div>
     </div>
@@ -48,11 +54,11 @@
       <span class="lbl">Run</span>
       <div class="seg">
         <button type="button" id="pause">Pause</button>
-        <button type="button" id="reset">Reset</button>
+        <button type="button" id="reset">Reset to today</button>
       </div>
       <label class="check"><input type="checkbox" id="autostop" checked> Auto-stop when the current stops</label>
     </div>
-    <p class="def"><b>What is LM?</b> One Lake Michigan of freshwater, about 4,900 cubic kilometers. Steady meltwater is a slow trickle that keeps running. A flood is a one-time dump. Change a control, then wait for the numbers to settle before you write them down.</p>
+    <p class="def"><b>Meltwater rate.</b> 1&times; is Greenland&rsquo;s ice loss today, about 250 billion tonnes (Gt) per year. The 1800, 1900 and 2000 presets are estimates from reconstructions. Today&rsquo;s value is measured. Steady meltwater is a slow trickle that keeps running. A flood is a one-time dump of <b>LM</b> (one Lake Michigan of freshwater, about 4,900 cubic kilometers). Change a control, then wait for the numbers to settle before you write them down.</p>
   </section>
 
   <p id="status" class="status" role="status"></p>
@@ -60,7 +66,7 @@
   <section class="stats" aria-live="polite">
     <div class="stat"><span>Model time</span><b id="clock">Year 0</b></div>
     <div class="stat"><span>Arctic salinity (sinks above about 32)</span><b id="dens">35.0 psu</b></div>
-    <div class="stat"><span>Current strength (today = 100%)</span><b id="cur">100%</b></div>
+    <div class="stat"><span>Strength of Current (100% = no added meltwater)</span><b id="cur">100%</b></div>
     <div class="stat"><span>Heat reaching Europe</span><b id="heat">100%</b></div>
     <div class="stat"><span>European winters</span><b id="winter">Normal</b></div>
   </section>
@@ -77,7 +83,7 @@
 
   <section class="lab">
     <div class="card">
-      <div class="card-title" id="chartTitle">Current strength and meltwater</div>
+      <div class="card-title" id="chartTitle">Strength of Current and meltwater</div>
       <div class="chart-box"><canvas id="chart" aria-label="Line chart of current strength and steady meltwater over model time, with flood markers"></canvas></div>
       <div class="btnrow"><button type="button" class="btn" id="dlChart">Download chart (PNG)</button></div>
       <div class="card-title temp-title" id="densTitle">Arctic salinity and the sinking line</div>
@@ -88,7 +94,7 @@
       <div class="card-title">Data table</div>
       <div class="table-wrap">
         <table id="table">
-          <thead><tr><th>Year</th><th>Melt (LM/1,000 yr)</th><th>Flood (LM)</th><th>Salinity (psu)</th><th>Current (%)</th><th>Heat to Europe (%)</th></tr></thead>
+          <thead><tr><th>Year</th><th>Melt (&times; today)</th><th>Flood (LM)</th><th>Salinity (psu)</th><th>Current (%)</th><th>Heat to Europe (%)</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -103,20 +109,20 @@
   <section class="card notes">
     <h2>How to read it</h2>
     <ul>
-      <li><b>Steady meltwater</b> is a slow trickle of freshwater into the Arctic. It keeps running until you set it back to zero.</li>
+      <li><b>Steady meltwater</b> is a slow trickle of freshwater into the Arctic. It keeps running until you change the slider. Slide it past <b>Today</b> to explore what could happen if melting speeds up.</li>
       <li><b>One-time flood</b> dumps all of its freshwater at once. Pick a size, then press <b>Add flood now</b>. A marker shows on the charts when it hits.</li>
-      <li><b>LM</b> is one Lake Michigan of freshwater. The amounts are scaled for the model. They are not measurements of any real ice sheet.</li>
+      <li><b>LM</b> is one Lake Michigan of freshwater. Flood sizes are scaled for the model.</li>
       <li><b>Arctic salinity</b> is how salty the surface water is, in psu. Today it is about 35. Freshwater lowers it. This number is the result of what you add.</li>
       <li>Salty water is denser. Cold, salty Arctic water sinks only while its salinity stays above about 32 psu. Below that line it is too light to sink.</li>
-      <li><b>Current strength</b> is how fast the conveyor belt moves compared with today. At 0% the water no longer sinks.</li>
-      <li><b>Heat reaching Europe</b> follows current strength. A weaker current carries less warm water north.</li>
+      <li><b>Strength of Current</b> is how fast the conveyor belt moves compared with today. At 0% the water no longer sinks.</li>
+      <li><b>Heat reaching Europe</b> follows the strength of the current. A weaker current carries less warm water north.</li>
       <li>When the current slows, less salty water reaches the Arctic. That makes the water fresher still. This feedback loop is why the drop can be sudden.</li>
-      <li>After the current stops, it can take hundreds to thousands of model years to restart, even with no more melt. A bigger flood or heavier melt means a longer shutdown. Press <b>Reset</b> to start over.</li>
-      <li>Each row in the table is 20 model years. The time scale is sped up and not exact.</li>
+      <li>After the current stops, it can take hundreds to thousands of model years to restart, even with no more melt. A bigger flood or heavier melt means a longer shutdown. Press <b>Reset to today</b> to start over.</li>
+      <li>Each row in the table is 10 model years. The time scale is sped up and not exact.</li>
     </ul>
-    <p class="small">Simplified model: one Arctic box, one deep box, fixed temperatures. Salinity and amounts are scaled so the pattern is clear. Real oceans have wind, many currents, and much more water to dilute. The pattern is real. The exact values are not.</p>
+    <p class="small">The model is deliberately more sensitive than the real ocean so the pattern shows up in class. Real studies find Greenland melt at today&rsquo;s rate weakens the current but does not stop it. Simplified model: one Arctic box, one deep box, fixed temperatures. Salinity and amounts are scaled so the pattern is clear. Real oceans have wind, many currents, and much more water to dilute. The pattern is real. The exact values are not.</p>
   </section>
 </main>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
