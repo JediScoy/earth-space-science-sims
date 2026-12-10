@@ -6,18 +6,18 @@
 var THERMAL = 0.6;          // density from cold temperature (fixed)
 var SALT_W = 0.4;           // density from saltiness
 var DEEP = 0.75;            // density of deep water below. Arctic water sinks only if denser than this.
-var MIX = 0.01;             // background mixing that pulls Arctic salinity back toward 1, per step
-var IMPORT = 0.10;          // extra salt delivered by the current itself, per step (the feedback)
+var MIX = 0.005;            // background mixing that pulls Arctic salinity back toward 1, per step
+var IMPORT = 0.05;          // extra salt delivered by the current itself, per step (the feedback)
 var PSU_BASE = 30, PSU_SPAN = 5;   // 1 = 35 psu. Sinking stops near 32 psu.
 var LM_K = 0.2;             // salinity score lost per Lake Michigan of freshwater (about 1 psu)
-var MELT_K = 0.004;         // salinity score lost per step for each LM per 1,000 years of steady melt
+var MELT_K = 0.002;         // salinity score lost per step for each LM per 1,000 years of steady melt
 var X_MAX = 1.25, X_MIN = -3;   // X_MIN lets heavy melt keep freshening the Arctic (down to about 15 psu)
-var YEARS_PER_STEP = 20;
-var MAX_ROWS = 300;
-var view = 50;              // rows shown: 50 or 0 = all
-var SPEEDS = {slow: 900, normal: 350, fast: 70};
+var YEARS_PER_STEP = 10;
+var MAX_ROWS = 600;
+var view = 100;             // rows shown (100 rows = 1,000 years) or 0 = all
+var SPEEDS = {slow: 900, normal: 350};
 
-var state, timer = null, running = true, speed = 'normal', pendingFlood = 0, burstUntil = 0, armed = true, autoPaused = false;
+var state, timer = null, running = true, speed = 'slow', pendingFlood = 0, burstUntil = 0, armed = true, autoPaused = false;
 
 function density(x){ return THERMAL + SALT_W * x; }
 function psu(x){ return PSU_BASE + PSU_SPAN * x; }
@@ -57,7 +57,7 @@ function f0(x){ return Math.round(x).toString(); }
 function f1(x){ return x.toFixed(1); }
 function winter(q){ return q > 85 ? 'Normal' : q > 50 ? 'Cooler' : q > 15 ? 'Much colder' : 'Severe cold'; }
 function visible(){ return view ? state.rows.slice(-view) : state.rows; }
-function span(rows){ return Math.max(view || 50, rows.length); }
+function span(rows){ return Math.max(view || 100, rows.length); }
 function viewName(rows){
   if (!rows.length) return 'no data';
   return view ? 'last ' + rows.length * YEARS_PER_STEP + ' model years' : 'all ' + (rows[rows.length - 1].year - rows[0].year) + ' model years';
@@ -84,7 +84,7 @@ function render(full){
   st.textContent = msg; st.className = 'status' + (warn ? ' warn' : '');
   drawChart(document.getElementById('chart'), false);
   drawDens(document.getElementById('densChart'), false);
-  document.getElementById('chartTitle').textContent = 'Current strength and meltwater, ' + viewName(visible());
+  document.getElementById('chartTitle').textContent = 'Strength of Current and meltwater, ' + viewName(visible());
   document.getElementById('densTitle').textContent = 'Arctic salinity and the sinking line, ' + viewName(visible());
   if (full || !rows.length) renderTable(); else appendTableRow();
 }
@@ -179,7 +179,7 @@ function drawChart(canvas, forExport){
   lineChart(canvas, forExport, {
     title: 'Ocean current strength and meltwater', ylabel: 'Percent', min: 0, max: 100, floods: true,
     series: [
-      {key: 'q', label: 'Current strength', color: '#5ec8ff', exportColor: '#1a86c8'},
+      {key: 'q', label: 'Strength of Current', color: '#5ec8ff', exportColor: '#1a86c8'},
       {key: 'meltPct', label: 'Steady melt (slider %)', color: '#ffb347', exportColor: '#c27400', dash: [6, 4]}
     ]
   });
@@ -196,7 +196,7 @@ function drawDens(canvas, forExport){
 var dg = {parts: [], drops: [], last: 0};
 function lerp(a, b, t){ return a + (b - a) * t; }
 function mix(c1, c2, t){ return 'rgb(' + Math.round(lerp(c1[0], c2[0], t)) + ',' + Math.round(lerp(c1[1], c2[1], t)) + ',' + Math.round(lerp(c1[2], c2[2], t)) + ')'; }
-var WARM = [255, 179, 71], COLD = [94, 200, 255];
+var WARM = [255, 59, 48], COLD = [94, 200, 255];
 function seedParts(){
   dg.parts = [];
   for (var i = 0; i < 44; i++) dg.parts.push({t: i / 44});
@@ -247,7 +247,7 @@ function drawDiagram(ts){
   c.globalAlpha = 1;
   // particles
   dg.parts.forEach(function(p){
-    p.t = (p.t + dt * 0.06 * q) % 1;
+    p.t = (p.t + dt * 0.02 * q) % 1;
     var pt = pathPt(g, p.t);
     c.fillStyle = pt.col; c.beginPath(); c.arc(pt.x, pt.y + Math.sin(p.t * 40) * 2, 3.2, 0, 6.2832); c.fill();
   });
@@ -281,7 +281,7 @@ function saveCanvas(canvas, name){
   }, 'image/png');
 }
 function csvText(){
-  var lines = ['Year,Steady melt (LM per 1000 yr),Flood (LM),Arctic salinity (psu),Current strength (%),Heat to Europe (%)'];
+  var lines = ['Year,Steady melt (LM per 1000 yr),Flood (LM),Arctic salinity (psu),Strength of Current (%),Heat to Europe (%)'];
   visible().forEach(function(r){ lines.push([r.year, r.melt, r.flood, f1(r.psu), f1(r.q), f1(r.heat)].join(',')); });
   return lines.join('\n');
 }

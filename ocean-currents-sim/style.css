@@ -58,7 +58,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .ticks span{text-align:center;line-height:1.2}
 
 /* ---- Ocean currents additions ---- */
-:root{--warm:#ffb347;--cold:#5ec8ff;--fresh:#bfe9ff}
+:root{--warm:#ff3b30;--cold:#5ec8ff;--fresh:#bfe9ff}
 h1 span{background:linear-gradient(90deg,var(--warm),var(--cold));-webkit-background-clip:text;background-clip:text;color:transparent}
 .diagram{position:relative;height:340px}
 .ctl-pair{display:flex;flex-wrap:wrap;gap:20px 32px;width:100%}
